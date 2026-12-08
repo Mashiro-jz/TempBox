@@ -14,7 +14,6 @@ import 'package:temp_box/core/widgets/theme_toggle_button.dart';
 import 'package:temp_box/domain/entities/message_entity.dart';
 import 'package:temp_box/presentation/pages/routing/app_router.dart';
 import 'package:temp_box/presentation/providers/message_repository_provider.dart';
-import 'package:temp_box/presentation/providers/theme_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/widgets/utils/date_formatter.dart';
 
@@ -23,21 +22,46 @@ class MessageDetailPage extends ConsumerWidget {
 
   const MessageDetailPage({super.key, required this.messageId});
 
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final cs = Theme.of(context).colorScheme;
+
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: Icon(Icons.delete_outline_rounded, color: cs.error, size: 32),
+        title: const Text("Usuń wiadomość"),
+        content: const Text(
+          "Czy na pewno chcesz usunąć tę wiadomość? Operacja jest nieodwracalna.",
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text("Nie"),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: cs.error,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text("Tak, usuń"),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDelete == true) {
+      await ref.read(messageRepositoryProvider).deleteMessage(messageId);
+      if (context.mounted) context.go(RouteNames.mailBox);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final messageRepo = ref.watch(messageRepositoryProvider);
-    final themeMode = ref.watch(themeControllerProvider);
-
-    final isDark = themeMode == ThemeMode.dark;
-    final primaryTextColor = isDark
-        ? AppPalette.dark.onSurface
-        : AppPalette.light.onSurface;
-    final secondaryTextColor = isDark
-        ? AppPalette.dark.onSurfaceVariant
-        : AppPalette.light.onSurfaceVariant;
-    final backgroundColor = isDark
-        ? AppPalette.dark.surface
-        : AppPalette.light.surface;
+    final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -46,52 +70,11 @@ class MessageDetailPage extends ConsumerWidget {
         actions: [
           const ThemeToggleButton(),
           IconButton(
-            icon: const Icon(Icons.delete),
+            icon: Icon(Icons.delete_outline_rounded, color: cs.error),
             tooltip: "Usuń wiadomość",
-            onPressed: () async {
-              final themeMode = ref.read(themeControllerProvider);
-              final isDark = themeMode == ThemeMode.dark;
-              final textColor = isDark ? Colors.white : Colors.black;
-
-              final shouldDelete = await showDialog<bool>(
-                context: context,
-                builder: (context) => AlertDialog(
-                  backgroundColor: isDark
-                      ? AppPalette.dark.surface
-                      : AppPalette.light.surface,
-                  title: Text(
-                    "Usuń wiadomość",
-                    style: TextStyle(color: textColor),
-                  ),
-                  content: Text(
-                    "Czy na pewno chcesz usunąć tę wiadomość? Operacja jest nieodwracalna.",
-                    style: TextStyle(color: textColor),
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: Text("Nie", style: TextStyle(color: textColor)),
-                    ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red,
-                      ),
-                      onPressed: () => Navigator.pop(context, true),
-                      child: Text("Tak", style: TextStyle(color: textColor)),
-                    ),
-                  ],
-                ),
-              );
-
-              if (shouldDelete == true) {
-                await ref
-                    .read(messageRepositoryProvider)
-                    .deleteMessage(messageId);
-                // ignore: use_build_context_synchronously
-                context.go(RouteNames.mailBox);
-              }
-            },
+            onPressed: () => _confirmDelete(context, ref),
           ),
+          const SizedBox(width: 4),
         ],
       ),
       drawer: const AppDrawer(),
@@ -103,9 +86,13 @@ class MessageDetailPage extends ConsumerWidget {
           }
           if (snapshot.hasError) {
             return Center(
-              child: Text(
-                "Błąd podczas wczytywania wiadomości: ${snapshot.error}",
-                style: TextStyle(color: secondaryTextColor),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  "Błąd podczas wczytywania wiadomości: ${snapshot.error}",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: cs.onSurfaceVariant),
+                ),
               ),
             );
           }
@@ -120,156 +107,283 @@ class MessageDetailPage extends ConsumerWidget {
           );
 
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 700),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: backgroundColor,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 8,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 24,
-                    horizontal: 20,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        message.subject.isNotEmpty
-                            ? message.subject
-                            : "(Brak tematu)",
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: primaryTextColor,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          CircleAvatar(
-                            backgroundColor: AppPalette.primary.main,
-                            child: Text(
-                              fromName.isNotEmpty
-                                  ? fromName[0].toUpperCase()
-                                  : "?",
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              "Od: $fromName",
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // ---------- Header ----------
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              message.subject.isNotEmpty
+                                  ? message.subject
+                                  : "(Brak tematu)",
                               style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w500,
-                                color: secondaryTextColor,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.4,
+                                height: 1.25,
+                                color: cs.onSurface,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const Divider(height: 32, thickness: 1.2),
-                      if (message.html.isNotEmpty) ...[
-                        ...message.html.map<Widget>(
-                          (htmlPart) => Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: HtmlWidget(
-                              htmlPart,
-                              textStyle: Theme.of(context).textTheme.bodyMedium,
-                              onTapUrl: (url) async {
-                                // Otwieranie URL w przeglądarce
-                                if (await canLaunchUrl(Uri.parse(url))) {
-                                  await launchUrl(
-                                    Uri.parse(url),
-                                    mode: LaunchMode.externalApplication,
-                                  );
-                                } else {
-                                  // ignore: use_build_context_synchronously
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        'Nie można otworzyć linku: $url',
-                                      ),
+                            const SizedBox(height: 16),
+                            Row(
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    gradient:
+                                        AppPalette.gradient.primaryGradient,
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Text(
+                                    fromName.isNotEmpty
+                                        ? fromName[0].toUpperCase()
+                                        : "?",
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 18,
                                     ),
-                                  );
-                                }
-                                return true; // Zwracam true, aby wskazać, że link został obsłużony
-                              },
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        "Od",
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: cs.onSurfaceVariant,
+                                        ),
+                                      ),
+                                      Text(
+                                        fromName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                          color: cs.onSurface,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
+                            const SizedBox(height: 16),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                _InfoChip(
+                                  icon: Icons.schedule_rounded,
+                                  label: "Wysłano: $sentTime",
+                                ),
+                                Tooltip(
+                                  message:
+                                      "Po tym czasie, wiadomość zostanie usunięta",
+                                  child: _InfoChip(
+                                    icon: Icons.hourglass_bottom_rounded,
+                                    label: "Przechowywanie do: $retentionDate",
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                      ],
-                      if (message.hasAttachments) ...[
-                        const SizedBox(height: 20),
-                        Tooltip(
-                          message: "Naciśnij, aby pobrać załącznik",
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // ---------- Body ----------
+                    if (message.html.isNotEmpty)
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
-                            children: message.attachments.map<Widget>((
-                              attachment,
-                            ) {
-                              return TextButton.icon(
-                                icon: const Icon(Icons.attach_file),
-                                label: Text(attachment.name, maxLines: 1),
-                                onPressed: () async {
-                                  try {
-                                    final bytes = await messageRepo
-                                        .downloadAttachment(
-                                          attachment.downloadUrl,
-                                        );
-
-                                    final dir = await getTemporaryDirectory();
-                                    final filePath =
-                                        "${dir.path}/${attachment.name}";
-                                    final file = File(filePath);
-                                    await file.writeAsBytes(bytes);
-
-                                    await OpenFilex.open(filePath);
-                                  } catch (e) {
-                                    // ignore: use_build_context_synchronously
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text("Błąd pobierania: $e"),
-                                      ),
-                                    );
-                                  }
-                                },
+                            children: message.html.map<Widget>((htmlPart) {
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: HtmlWidget(
+                                  htmlPart,
+                                  textStyle: Theme.of(
+                                    context,
+                                  ).textTheme.bodyMedium?.copyWith(height: 1.5),
+                                  onTapUrl: (url) async {
+                                    final uri = Uri.parse(url);
+                                    if (await canLaunchUrl(uri)) {
+                                      await launchUrl(
+                                        uri,
+                                        mode: LaunchMode.externalApplication,
+                                      );
+                                    } else if (context.mounted) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Nie można otworzyć linku: $url',
+                                          ),
+                                        ),
+                                      );
+                                    }
+                                    return true;
+                                  },
+                                ),
                               );
                             }).toList(),
                           ),
                         ),
-                      ],
-                      const SizedBox(height: 10),
-                      Text("Wysłano: $sentTime"),
-                      Tooltip(
-                        message: "Po tym czasie, wiadomość zostanie usunięta",
-                        child: Row(
-                          children: [
-                            const SizedBox(height: 10),
-                            Text("Przechowywanie do: $retentionDate"),
-                          ],
+                      ),
+
+                    // ---------- Attachments ----------
+                    if (message.hasAttachments) ...[
+                      const SizedBox(height: 12),
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.attach_file_rounded,
+                                    size: 18,
+                                    color: cs.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    "Załączniki",
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: cs.onSurface,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Tooltip(
+                                message: "Naciśnij, aby pobrać załącznik",
+                                child: Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: message.attachments.map<Widget>((
+                                    attachment,
+                                  ) {
+                                    return ActionChip(
+                                      avatar: Icon(
+                                        Icons.download_rounded,
+                                        size: 18,
+                                        color: cs.onPrimaryContainer,
+                                      ),
+                                      label: Text(
+                                        attachment.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      backgroundColor: cs.primaryContainer,
+                                      labelStyle: TextStyle(
+                                        color: cs.onPrimaryContainer,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                      side: BorderSide.none,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      onPressed: () async {
+                                        try {
+                                          final bytes = await messageRepo
+                                              .downloadAttachment(
+                                                attachment.downloadUrl,
+                                              );
+
+                                          final dir =
+                                              await getTemporaryDirectory();
+                                          final filePath =
+                                              "${dir.path}/${attachment.name}";
+                                          await File(
+                                            filePath,
+                                          ).writeAsBytes(bytes);
+
+                                          await OpenFilex.open(filePath);
+                                        } catch (e) {
+                                          if (context.mounted) {
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
+                                              SnackBar(
+                                                content: Text(
+                                                  "Błąd pobierania: $e",
+                                                ),
+                                              ),
+                                            );
+                                          }
+                                        }
+                                      },
+                                    );
+                                  }).toList(),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
-                  ),
+                  ],
                 ),
               ),
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _InfoChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _InfoChip({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: cs.onSurfaceVariant),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+            ),
+          ),
+        ],
       ),
     );
   }

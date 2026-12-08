@@ -2,8 +2,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:temp_box/core/theme/app_palette.dart';
 import 'package:temp_box/core/widgets/error_card.dart';
-import 'package:temp_box/core/widgets/loading_indicator.dart';
+import 'package:temp_box/core/widgets/gradient_button.dart';
 import 'package:temp_box/core/widgets/theme_toggle_button.dart';
 import 'package:temp_box/presentation/providers/auth_provider.dart';
 import '../routing/app_router.dart';
@@ -18,8 +19,10 @@ class LoginPage extends ConsumerStatefulWidget {
 class _LoginPageState extends ConsumerState<LoginPage> {
   final _addressController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _passwordFocus = FocusNode();
 
   bool _isLoading = false;
+  bool _obscurePassword = true;
   String? _errorMessage;
   String? _nameError;
   String? _passwordError;
@@ -28,10 +31,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   void dispose() {
     _addressController.dispose();
     _passwordController.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
   Future<void> _login() async {
+    if (_isLoading) return;
+    FocusScope.of(context).unfocus();
+
     setState(() {
       _nameError = null;
       _passwordError = null;
@@ -82,7 +89,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       }
 
       setState(() {
-        _errorMessage = userMessage; // pokażemy też w ErrorCard
+        _errorMessage = userMessage;
       });
     }
 
@@ -91,107 +98,173 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(body: Center(child: LoadingIndicator()));
-    }
+    final cs = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Row(
-          children: [
-            Text("TempBox", style: TextStyle(fontSize: 30)),
-            SizedBox(width: 16),
-            Icon(Icons.mail, size: 30),
-          ],
-        ),
+        backgroundColor: Colors.transparent,
         leading: BackButton(onPressed: () => context.go(RouteNames.auth)),
+        actions: const [ThemeToggleButton(), SizedBox(width: 4)],
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Spacer(),
-
-              Text(
-                "Tempbox",
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.primary,
+      body: Stack(
+        children: [
+          // Subtelna poświata w tle
+          Positioned(
+            top: -140,
+            left: -60,
+            right: -60,
+            child: IgnorePointer(
+              child: Container(
+                height: 380,
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    radius: 0.8,
+                    colors: [
+                      AppPalette.primary.main.withValues(alpha: 0.28),
+                      AppPalette.primary.main.withValues(alpha: 0.0),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Text(
-                "Zaloguj się, aby kontynuować",
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 40),
-
-              // Nazwa konta
-              TextField(
-                controller: _addressController,
-                decoration: InputDecoration(
-                  hintText: "Adres email",
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  errorText: _nameError,
+            ),
+          ),
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
                 ),
-              ),
-              const SizedBox(height: 16),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: AutofillGroup(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // ---------- Logo ----------
+                        Container(
+                          width: 76,
+                          height: 76,
+                          decoration: BoxDecoration(
+                            gradient: AppPalette.gradient.primaryGradient,
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppPalette.primary.main.withValues(
+                                  alpha: 0.4,
+                                ),
+                                blurRadius: 28,
+                                offset: const Offset(0, 12),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.mark_email_unread_rounded,
+                            color: Colors.white,
+                            size: 38,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Text(
+                          "TempBox",
+                          style: textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.8,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          "Zaloguj się, aby kontynuować",
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 32),
 
-              // Hasło
-              TextField(
-                controller: _passwordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  hintText: "Hasło",
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  errorText: _passwordError,
-                ),
-              ),
-              const SizedBox(height: 24),
+                        // ---------- Formularz ----------
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                TextField(
+                                  controller: _addressController,
+                                  enabled: !_isLoading,
+                                  keyboardType: TextInputType.emailAddress,
+                                  textInputAction: TextInputAction.next,
+                                  autofillHints: const [AutofillHints.email],
+                                  onSubmitted: (_) =>
+                                      _passwordFocus.requestFocus(),
+                                  decoration: InputDecoration(
+                                    hintText: "Adres email",
+                                    prefixIcon: const Icon(
+                                      Icons.alternate_email_rounded,
+                                    ),
+                                    errorText: _nameError,
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                TextField(
+                                  controller: _passwordController,
+                                  focusNode: _passwordFocus,
+                                  enabled: !_isLoading,
+                                  obscureText: _obscurePassword,
+                                  textInputAction: TextInputAction.done,
+                                  autofillHints: const [AutofillHints.password],
+                                  onSubmitted: (_) => _login(),
+                                  decoration: InputDecoration(
+                                    hintText: "Hasło",
+                                    prefixIcon: const Icon(
+                                      Icons.lock_outline_rounded,
+                                    ),
+                                    suffixIcon: IconButton(
+                                      tooltip: _obscurePassword
+                                          ? "Pokaż hasło"
+                                          : "Ukryj hasło",
+                                      icon: Icon(
+                                        _obscurePassword
+                                            ? Icons.visibility_outlined
+                                            : Icons.visibility_off_outlined,
+                                      ),
+                                      onPressed: () => setState(
+                                        () => _obscurePassword =
+                                            !_obscurePassword,
+                                      ),
+                                    ),
+                                    errorText: _passwordError,
+                                  ),
+                                ),
+                                const SizedBox(height: 22),
+                                GradientButton(
+                                  label: "Zaloguj się",
+                                  loading: _isLoading,
+                                  onPressed: _login,
+                                ),
 
-              // Przycisk logowania
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _login,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                                // Błędy z repozytorium / serwera
+                                if (_errorMessage != null) ...[
+                                  const SizedBox(height: 16),
+                                  ErrorCard(
+                                    message: _errorMessage!,
+                                    onRetry: () =>
+                                        setState(() => _errorMessage = null),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: const Text("Zaloguj się"),
                 ),
               ),
-              const SizedBox(height: 16),
-
-              const ThemeToggleButton(),
-
-              // Błędy z repozytorium / serwera
-              if (_errorMessage != null)
-                ErrorCard(
-                  message: _errorMessage!,
-                  onRetry: () => setState(() => _errorMessage = null),
-                ),
-
-              const Spacer(),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

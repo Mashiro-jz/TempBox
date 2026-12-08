@@ -2,7 +2,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:temp_box/core/widgets/loading_indicator.dart';
+import 'package:temp_box/core/theme/app_palette.dart';
+import 'package:temp_box/core/widgets/error_card.dart';
+import 'package:temp_box/core/widgets/gradient_button.dart';
 import 'package:temp_box/core/widgets/theme_toggle_button.dart';
 import 'package:temp_box/presentation/providers/auth_provider.dart';
 import '../routing/app_router.dart';
@@ -17,8 +19,10 @@ class RegisterPage extends ConsumerStatefulWidget {
 class _RegisterPageState extends ConsumerState<RegisterPage> {
   final _nameController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _passwordFocus = FocusNode();
 
   bool _isLoading = false;
+  bool _obscurePassword = true;
   String? _nameError;
   String? _passwordError;
   String? _registerError;
@@ -27,10 +31,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   void dispose() {
     _nameController.dispose();
     _passwordController.dispose();
+    _passwordFocus.dispose();
     super.dispose();
   }
 
   Future<void> _register() async {
+    if (_isLoading) return;
+    FocusScope.of(context).unfocus();
+
     final name = _nameController.text.trim();
     final password = _passwordController.text.trim();
 
@@ -49,29 +57,47 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       final domains = await ref
           .read(accountRepositoryProvider)
           .getAvailableDomains();
+      if (domains.isEmpty) {
+        throw StateError("Nie znaleziono dostępnych domen pocztowych.");
+      }
       final domain = domains.first.domain;
 
       await ref
           .read(authProvider.notifier)
           .register(username: name, password: password, domain: domain);
 
+      final authState = ref.read(authProvider);
+      if (authState.error != null) {
+        if (mounted) {
+          setState(
+            () => _registerError =
+                "Rejestracja nie powiodła się: ${authState.error}",
+          );
+        }
+        return;
+      }
+      final user = authState.user;
+      if (user == null) {
+        throw StateError("Rejestracja nie zwróciła utworzonego konta.");
+      }
+
       if (mounted) {
         // Pokaż adres w snackbarze
-        final user = ref.read(authProvider).user;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              "Zarejestrowano! Twój email to: ${user?.address ?? ''}\n"
+              "Zarejestrowano! Twój email to: ${user.address}\n"
               "Możesz go zobaczyć w ustawieniach.",
             ),
-            behavior: SnackBarBehavior.floating,
           ),
         );
 
         context.go(RouteNames.mailBox);
       }
     } catch (e) {
-      setState(() => _registerError = "Rejestracja nie powiodła się: $e");
+      if (mounted) {
+        setState(() => _registerError = "Rejestracja nie powiodła się: $e");
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -79,104 +105,176 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(body: Center(child: LoadingIndicator()));
-    }
+    final cs = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
         leading: BackButton(onPressed: () => context.go(RouteNames.auth)),
-        title: const Text("Rejestracja"),
+        actions: const [ThemeToggleButton(), SizedBox(width: 4)],
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Spacer(),
-
-              Text(
-                "Mail Client",
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                "Utwórz nowe konto",
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 40),
-
-              // Nazwa konta
-              TextField(
-                controller: _nameController,
-                decoration: InputDecoration(
-                  hintText: "Nazwa konta",
-                  errorText: _nameError,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
+      body: Stack(
+        children: [
+          // Subtelna poświata w tle
+          Positioned(
+            top: -140,
+            left: -60,
+            right: -60,
+            child: IgnorePointer(
+              child: Container(
+                height: 380,
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    radius: 0.8,
+                    colors: [
+                      AppPalette.primary.secondary.withValues(alpha: 0.26),
+                      AppPalette.primary.secondary.withValues(alpha: 0.0),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-
-              // Hasło
-              TextField(
-                controller: _passwordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  hintText: "Hasło",
-                  errorText: _passwordError,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
+            ),
+          ),
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 16,
                 ),
-              ),
-              const SizedBox(height: 16),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: AutofillGroup(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // ---------- Logo ----------
+                        Container(
+                          width: 76,
+                          height: 76,
+                          decoration: BoxDecoration(
+                            gradient: AppPalette.gradient.primaryGradient,
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppPalette.primary.main.withValues(
+                                  alpha: 0.4,
+                                ),
+                                blurRadius: 28,
+                                offset: const Offset(0, 12),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(
+                            Icons.person_add_alt_1_rounded,
+                            color: Colors.white,
+                            size: 36,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Text(
+                          "Utwórz konto",
+                          style: textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.8,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          "Zacznij korzystać z TempBox",
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 32),
 
-              if (_registerError != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12.0),
-                  child: Text(
-                    _registerError!,
-                    style: const TextStyle(color: Colors.red),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-
-              // Przycisk rejestracji
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _register,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                        // ---------- Formularz ----------
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                TextField(
+                                  controller: _nameController,
+                                  enabled: !_isLoading,
+                                  textInputAction: TextInputAction.next,
+                                  autofillHints: const [
+                                    AutofillHints.newUsername,
+                                  ],
+                                  onSubmitted: (_) =>
+                                      _passwordFocus.requestFocus(),
+                                  decoration: InputDecoration(
+                                    hintText: "Nazwa konta",
+                                    helperText:
+                                        "Adres email powstanie z tej nazwy",
+                                    prefixIcon: const Icon(
+                                      Icons.person_outline_rounded,
+                                    ),
+                                    errorText: _nameError,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                TextField(
+                                  controller: _passwordController,
+                                  focusNode: _passwordFocus,
+                                  enabled: !_isLoading,
+                                  obscureText: _obscurePassword,
+                                  textInputAction: TextInputAction.done,
+                                  autofillHints: const [
+                                    AutofillHints.newPassword,
+                                  ],
+                                  onSubmitted: (_) => _register(),
+                                  decoration: InputDecoration(
+                                    hintText: "Hasło",
+                                    prefixIcon: const Icon(
+                                      Icons.lock_outline_rounded,
+                                    ),
+                                    suffixIcon: IconButton(
+                                      tooltip: _obscurePassword
+                                          ? "Pokaż hasło"
+                                          : "Ukryj hasło",
+                                      icon: Icon(
+                                        _obscurePassword
+                                            ? Icons.visibility_outlined
+                                            : Icons.visibility_off_outlined,
+                                      ),
+                                      onPressed: () => setState(
+                                        () => _obscurePassword =
+                                            !_obscurePassword,
+                                      ),
+                                    ),
+                                    errorText: _passwordError,
+                                  ),
+                                ),
+                                const SizedBox(height: 22),
+                                GradientButton(
+                                  label: "Zarejestruj się",
+                                  loading: _isLoading,
+                                  onPressed: _register,
+                                ),
+                                if (_registerError != null) ...[
+                                  const SizedBox(height: 16),
+                                  ErrorCard(
+                                    message: _registerError!,
+                                    onRetry: () =>
+                                        setState(() => _registerError = null),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: const Text("Zarejestruj się"),
                 ),
               ),
-              const SizedBox(height: 16),
-
-              const ThemeToggleButton(),
-
-              const Spacer(),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

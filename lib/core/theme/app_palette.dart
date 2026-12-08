@@ -4,86 +4,61 @@ import 'package:material_ui/material_ui.dart';
 
 // Color definitions for the app.
 class AppPalette {
-  // Primary Accent
   static const primary = _PrimaryColors();
-
-  // Neutral Colors (Background, Surface, Text)
   static const light = _LightColors();
   static const dark = _DarkColors();
-
-  // Semantic Colors (Feedback)
   static const semantic = _SemanticColors();
-
-  // Gradient
   static const gradient = _GradientColors();
 }
 
-// Primary accent colors
 class _PrimaryColors {
   const _PrimaryColors();
 
-  /// Primary Accent: Deep, electric lavender/lilac - modern, used in UIs
+  /// Indigo accent
   final main = const Color(0xFF6366F1);
+
+  /// Second accent used in gradients (violet)
+  final secondary = const Color(0xFF8B5CF6);
 }
 
-// Light theme colors
 class _LightColors {
   const _LightColors();
 
-  /// Light Background: Very light, almost white gray
-  final background = const Color(0xFFF8FAFC);
-
-  /// Light Surface: Pure white for cards/components
+  final background = const Color(0xFFF5F6FB);
   final surface = const Color(0xFFFFFFFF);
-
-  /// Primary text on light background (dark graphite, readable)
-  final onBackground = const Color(0xFF1F2937);
-
-  /// Primary text on light surface
-  final onSurface = const Color(0xFF1F2937);
-
-  /// Secondary text on light (medium gray)
+  final surfaceVariant = const Color(0xFFEEF0F8);
+  final onBackground = const Color(0xFF111827);
+  final onSurface = const Color(0xFF111827);
   final onSurfaceVariant = const Color(0xFF6B7280);
+  final outline = const Color(0xFFE3E6F0);
 
-  /// Border/Outline light (light gray)
-  final outline = const Color(0xFFE5E7EB);
+  /// Soft tint of the primary color (chips, highlights)
+  final primaryContainer = const Color(0xFFE0E7FF);
+  final onPrimaryContainer = const Color(0xFF3730A3);
 }
 
-// Dark theme colors
 class _DarkColors {
   const _DarkColors();
 
-  /// Dark Background: Deep, rich black (not #000000)
-  final background = const Color(0xFF030712);
-
-  /// Dark Surface: Graphite, slightly lighter than background
-  final surface = const Color(0xFF111827);
-
-  /// Primary text on dark background (very light gray, almost white)
-  final onBackground = const Color(0xFFF9FAFB);
-
-  /// Primary text on dark surface
-  final onSurface = const Color(0xFFF9FAFB);
-
-  /// Secondary text on dark (light gray)
+  final background = const Color(0xFF0B0F1A);
+  final surface = const Color(0xFF141A2A);
+  final surfaceVariant = const Color(0xFF1E2538);
+  final onBackground = const Color(0xFFF3F4F6);
+  final onSurface = const Color(0xFFF3F4F6);
   final onSurfaceVariant = const Color(0xFF9CA3AF);
+  final outline = const Color(0xFF2A3247);
 
-  /// Border/Outline dark (dark gray)
-  final outline = const Color(0xFF374151);
+  final primaryContainer = const Color(0xFF2E2F6B);
+  final onPrimaryContainer = const Color(0xFFE0E7FF);
 }
 
-// Semantic feedback colors
 class _SemanticColors {
   const _SemanticColors();
 
-  /// Error state
   final error = const Color(0xFFEF4444);
-
-  /// Success state
   final success = const Color(0xFF10B981);
 }
 
-// Gradient colors (for headers, accents, etc.)
 class _GradientColors {
   const _GradientColors();
 
