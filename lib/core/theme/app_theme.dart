@@ -1,6 +1,6 @@
 // lib/core/theme/app_theme.dart
 import 'app_palette.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AppTheme {
   static ThemeData lightTheme = ThemeData(

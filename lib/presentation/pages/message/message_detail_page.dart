@@ -1,7 +1,7 @@
 // lib/presentation/pages/message_detail_page.dart
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:open_filex/open_filex.dart';
@@ -16,7 +16,7 @@ import 'package:temp_box/presentation/pages/routing/app_router.dart';
 import 'package:temp_box/presentation/providers/message_repository_provider.dart';
 import 'package:temp_box/presentation/providers/theme_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../core/utils/date_formatter.dart';
+import '../../../core/widgets/utils/date_formatter.dart';
 
 class MessageDetailPage extends ConsumerWidget {
   final String messageId;

@@ -1,6 +1,6 @@
 // lib\core\widgets\app_drawer.dart
 import 'dart:ui';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../presentation/pages/routing/app_router.dart';
@@ -27,7 +27,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
       ),
       child: Column(
         children: [
-          // 🔥 Nowoczesny DrawerHeader
+          // Nowoczesny DrawerHeader
           Container(
             height: 180,
             decoration: const BoxDecoration(
@@ -131,14 +131,20 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(ctx, false),
-                            child: const Text("Nie"),
+                            child: const Text(
+                              "Nie",
+                              style: TextStyle(color: Colors.black),
+                            ),
                           ),
                           ElevatedButton(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.redAccent,
                             ),
                             onPressed: () => Navigator.pop(ctx, true),
-                            child: const Text("Tak"),
+                            child: const Text(
+                              "Tak",
+                              style: TextStyle(color: Colors.white),
+                            ),
                           ),
                         ],
                       ),

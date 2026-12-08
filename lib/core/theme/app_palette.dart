@@ -1,6 +1,6 @@
 // lib/core/theme/app_palette.dart
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Color definitions for the app.
 class AppPalette {

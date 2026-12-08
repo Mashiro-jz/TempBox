@@ -1,5 +1,5 @@
 // lib/presentation/providers/account_provider.dart
-import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/repositories/account_repository_impl.dart';
 import '../../domain/entities/account_entity.dart';
 import 'auth_provider.dart';
