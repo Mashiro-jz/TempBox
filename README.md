@@ -1,47 +1,107 @@
-### temp_box ###
+# TempBox
 
-TempBox is a innovative mobile app that provides instant access to temporary email addresses. Protect your privacy and avoid spam by using free, disposable mailboxes that automatically delete messages after a set period. Keep your personal inbox clean and secure with TempBox!
+**TempBox** is a cross-platform mobile application for quickly creating and managing disposable email addresses. It uses the Mail.tm service to generate temporary mailboxes and lets users read, filter, search, and delete messages without exposing their primary inbox.
 
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/3c2e0c5f-6689-436b-ab3e-2696a104e21e" alt="TempBox screenshot" width="260"/>
+  <img src="https://github.com/user-attachments/assets/845592c8-5810-4f64-820c-dbedccaebe75" alt="TempBox screenshot" width="260"/>
+  <img src="https://github.com/user-attachments/assets/acc11a7a-281f-452c-8719-d5e3abd4a3f4" alt="TempBox screenshot" width="260"/>
+</p>
 
-### Dependencies Overview ###
-mailtm_client: ^1.1.0: API integration for temporary email services and message retrieval
+## Features
 
-flutter_riverpod: ^2.4.9: State management solution for app-wide data and business logic
+- Create temporary email accounts in seconds
+- Log in to an existing temporary mailbox
+- View and refresh received messages
+- Search messages and filter by unread or attachments
+- Open HTML and plain-text message content
+- Download and open message attachments
+- Delete individual messages or the entire account
+- Copy the active email address
+- Switch between light and dark themes
+- Store account credentials locally
 
-shared_preferences: ^2.2.2: Local storage for persisting user settings and preferences
+## Tech Stack
 
-flutter_local_notifications: ^16.3.0: Local push notifications for new email alerts (SOON)
+- **Flutter** and **Dart**
+- **Riverpod** for application state management
+- **Go Router** for declarative navigation
+- **Mail.tm API** through `mailtm_client`
+- **Freezed** and `json_serializable` for immutable models and JSON serialization
+- **Shared Preferences** for local settings and account persistence
+- `cached_network_image` for remote images
+- `flutter_widget_from_html` for HTML email content
+- `open_filex` and `path_provider` for attachment handling
+- `url_launcher` for opening external links
 
-workmanager: ^0.5.1: Background tasks for periodic email checking and updates (SOON)
+## Project Structure
 
-cached_network_image: ^3.3.0: Efficient image loading and caching for email attachments
+```text
+lib/
+├── core/
+│   ├── storage/
+│   ├── theme/
+│   └── widgets/
+├── data/
+│   ├── datasources/
+│   ├── models/
+│   └── repositories/
+├── domain/
+│   ├── entities/
+│   └── repositories/
+└── presentation/
+    ├── pages/
+    └── providers/
+```
 
-intl: ^0.18.1: Date/time formatting and internationalization utilities
+The project follows a feature-oriented, layered architecture:
 
-go_router: Moving on app
+- **Presentation** contains pages and Riverpod providers.
+- **Domain** defines entities and repository contracts.
+- **Data** implements API communication, models, and repositories.
+- **Core** contains shared themes, storage, and reusable widgets.
 
-freezed_annotation: Generating model files with fromJson etc.
+## Requirements
 
-build_runner: Generate files tagged as @freezed
+- [Flutter](https://docs.flutter.dev/get-started/install) with Dart SDK `^3.9.0`
+- An internet connection
+- Access to [Mail.tm](https://mail.tm/) API services
 
-and some others...
+## Getting Started
 
-### App Screenshots
+1. Clone the repository:
 
-<table>
-  <tr>
-    <td><img src="https://github.com/user-attachments/assets/7512ecff-b431-4f3a-8a4e-77e7c9fa5014" width="200"/></td>
-    <td><img src="https://github.com/user-attachments/assets/0e4c198c-e2b4-460f-bcda-5b16e7c3e7c6" width="200"/></td>
-    <td><img src="https://github.com/user-attachments/assets/22b4df01-f63d-4636-a8db-d1cada3cb69c" width="200"/></td>
-  </tr>
-  <tr>
-    <td><img src="https://github.com/user-attachments/assets/3c3f2c05-8b18-4416-b422-df03be0c8f82" width="200"/></td>
-    <td><img src="https://github.com/user-attachments/assets/b6a8cf24-467c-4f67-9924-3f378962e24a" width="200"/></td>
-    <td><img src="https://github.com/user-attachments/assets/c1115a73-d274-4832-b467-a5031bfee0d4" width="200"/></td>
-  </tr>
-  <tr>
-    <td><img src="https://github.com/user-attachments/assets/eb181e55-ddeb-4ca5-9c08-be19a33f0ed4" width="200"/></td>
-    <td><img src="https://github.com/user-attachments/assets/d8469810-92c9-49e9-9a5e-77acdf4332d9" width="200"/></td>
-    <td><img src="https://github.com/user-attachments/assets/7b524324-3f9d-432e-8880-b49901c6de9b" width="200"/></td>
-  </tr>
-</table>
+   ```bash
+   git clone https://github.com/Mashiro-jz/TempBox.git
+   cd TempBox
+   ```
+
+2. Install dependencies:
+
+   ```bash
+   flutter pub get
+   ```
+
+3. Generate code for Freezed and JSON Serializable, if needed:
+
+   ```bash
+   dart run build_runner build --delete-conflicting-outputs
+   ```
+
+4. Run the application:
+
+   ```bash
+   flutter run
+   ```
+
+## How It Works
+
+TempBox communicates with the Mail.tm API to create a temporary account, retrieve messages, and perform account or message operations. Account data is stored locally so the user can return to the mailbox after reopening the app. Message streams and repository providers keep the mailbox view synchronized with API updates.
+
+## Privacy
+
+Temporary email addresses should not be used for sensitive information or as a permanent alternative to a private email account. The availability and retention period of messages depend on the Mail.tm service.
+
+## Contributing
+
+Contributions, bug reports, and feature suggestions are welcome. Please open an issue or submit a pull request.
