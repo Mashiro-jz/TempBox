@@ -4,8 +4,8 @@
 
 <p align="center">
   <img src="https://github.com/user-attachments/assets/acc11a7a-281f-452c-8719-d5e3abd4a3f4" alt="TempBox screenshot" width="260"/>
-  <img src="https://github.com/user-attachments/assets/3c2e0c5f-6689-436b-ab3e-2696a104e21e" alt="TempBox screenshot" width="260"/>
   <img src="https://github.com/user-attachments/assets/845592c8-5810-4f64-820c-dbedccaebe75" alt="TempBox screenshot" width="260"/>
+  <img src="https://github.com/user-attachments/assets/3c2e0c5f-6689-436b-ab3e-2696a104e21e" alt="TempBox screenshot" width="260"/>
 </p>
 
 ## Features
