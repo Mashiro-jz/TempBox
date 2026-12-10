@@ -3,8 +3,9 @@
 **TempBox** is a cross-platform mobile application for quickly creating and managing disposable email addresses. It uses the Mail.tm service to generate temporary mailboxes and lets users read, filter, search, and delete messages without exposing their primary inbox.
 
 <p>
-  <img width="909" height="1920" alt="tempBox_gif" src="https://github.com/user-attachments/assets/eb2e00a4-d8b2-44a7-99b9-c7b765c5e5ce" />
+  <img width="260" alt="tempBox_gif" src="https://github.com/user-attachments/assets/eb2e00a4-d8b2-44a7-99b9-c7b765c5e5ce" />
 </p>
+
 
 ## Features
 
